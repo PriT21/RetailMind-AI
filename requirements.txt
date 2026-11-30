@@ -4,3 +4,9 @@ numpy
 scikit-learn
 joblib
 xgboost
+torch
+transformers
+datasets
+openai
+diffusers
+safetensors

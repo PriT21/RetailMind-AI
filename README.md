@@ -1336,3 +1336,213 @@ Thus, 15/25 (60%) were classified as Apparel by the existing CNN. This is a pred
 - No claim of minority-class improvement is made from the current experiment.
 
 The experiment demonstrates a basic VAE image-generation workflow, reconstruction, visual diversity inspection, and inference using an existing CNN.
+# Day 12 — NLP & Classical Text Processing
+
+## Overview
+This increment builds a classical NLP sentiment-analysis baseline for Amazon product reviews. It cleans review text, converts text into TF-IDF features, trains two classifiers, evaluates their predictions, and saves the reusable model components.
+
+## Dataset
+- Dataset: Amazon Polarity (`fancyzhx/amazon_polarity`)
+- Fields used: `content` (review text) and `label` (sentiment)
+- Labels: `0` = Negative, `1` = Positive
+- Sample plan: 40,000 training reviews and 10,000 testing reviews, sampled from the dataset's separate train and test splits.
+- The sampling code was designed to take equal numbers of positive and negative examples from each split.
+
+## Tools and Libraries
+- Python
+- Pandas and NumPy
+- NLTK for tokenization and stopword removal
+- Scikit-learn for TF-IDF, Logistic Regression, Linear SVM, and evaluation
+- Joblib for saving model artifacts
+- Hugging Face `datasets` for loading the dataset
+
+## Workflow
+1. Load the Amazon Polarity dataset.
+2. Select training and testing samples while preserving the original split.
+3. Clean reviews by lowercasing, removing URLs and non-letter characters, tokenizing, and removing English stopwords and short tokens.
+4. Convert cleaned text into sparse TF-IDF features using up to 20,000 features and unigrams/bigrams.
+5. Train Logistic Regression and Linear SVM classifiers.
+6. Compare accuracy and classification reports.
+7. Select the higher-accuracy model and display its confusion matrix.
+8. Inspect the strongest positive and negative model coefficients.
+9. Test custom reviews with the selected classifier.
+10. Save the vectorizer, classifier, and stopword set.
+
+## Saved Artifacts
+The notebook saves these files in `../models/`:
+- `day12_tfidf.pkl`
+- `day12_sentiment_model.pkl`
+- `day12_stopwords.pkl`
+
+## Run
+1. Open `notebooks/day12_NLP_Classical.ipynb`.
+2. Ensure the required packages are installed in the notebook's active Python environment.
+3. Run the notebook cells in order.
+4. The first dataset load requires an internet connection; Hugging Face caches the dataset for reuse.
+5. After training, the saved artifacts can be loaded with `joblib.load()`.
+
+## Results
+Add the actual notebook outputs here after execution:
+- Logistic Regression accuracy: not recorded
+- Linear SVM accuracy: not recorded
+- Selected model: not recorded
+- Confusion matrix: not recorded
+
+## Limitations
+- This is binary overall sentiment classification (positive/negative).
+- It does not perform aspect-based sentiment analysis (for example, separate sentiment for battery, camera, or delivery).
+- The informative terms are model coefficients, not proof of product-level causes or customer priorities.
+- No numerical performance result is claimed because the final notebook metrics were not provided when this README was prepared.
+
+# Day 13 - Fine-Tuning BERT for Review Sentiment
+
+## Overview
+This increment fine-tunes a pretrained BERT model to classify Amazon product reviews as positive or negative. It extends Day 12's TF-IDF and linear-model experiments with contextual text representations.
+
+## Dataset and Configuration
+- Dataset: the Amazon Polarity dataset saved locally by Day 12 in `data/amazon_polarity/`
+- Labels: `0` = Negative, `1` = Positive
+- Training sample: 8,000 reviews selected from the dataset's training split
+- Test sample: 2,000 reviews selected from the separate test split
+- Model: `bert-base-uncased` with a two-class classification head
+- Fine-tuning: 2 epochs, maximum sequence length 128, batch size 8
+- Sampling uses seed 42. The BERT tokenizer handles the original review text; Day 12's stopword removal and text cleaning are not applied.
+
+## Workflow
+1. Load the locally saved Day 12 dataset, keeping its train and test splits separate.
+2. Tokenize reviews with the pretrained BERT tokenizer.
+3. Fine-tune BERT on the training sample.
+4. Evaluate accuracy, per-class precision/recall/F1, and the confusion matrix on the held-out test sample.
+5. Try example reviews and save the fine-tuned model, tokenizer, and metrics.
+
+## Requirements and Run
+1. Install the project dependencies from `requirements.txt` in the notebook's active Python environment.
+2. Open `notebooks/day13_BERT.ipynb` and run the cells in order.
+3. The dataset must already be saved at `data/amazon_polarity/` by Day 12. The first model load requires internet access to download pretrained BERT weights.
+4. A GPU is recommended; fine-tuning on CPU may take a long time.
+
+## Saved Artifacts
+After running the notebook, the model and tokenizer are saved under `models/day13_bert_sentiment/`, along with `metrics.json`.
+
+## Results
+The notebook has not yet been run to completion, so no measured result is claimed:
+- BERT test accuracy: not recorded
+- Classification report: not recorded
+- Confusion matrix: not recorded
+
+## Limitations
+- This increment trains on 8,000 reviews and evaluates on 2,000, so its score is not a direct apples-to-apples comparison with Day 12's larger 40,000/10,000 sample plan.
+- It performs binary overall sentiment classification, not aspect-based sentiment analysis.
+- Results depend on the sampled data, training environment, and downloaded pretrained model.
+
+# Day 14 - LLM Apps: Review Summaries and Support Chatbot
+
+## Overview
+This increment adds a review summarizer and a context-grounded support chatbot. Hugging Face Transformers summarizes a reproducible sample of Amazon reviews. The chatbot uses the OpenAI API with supplied product/policy text and review summaries, and is instructed not to invent missing facts.
+
+## Data and Context
+- Reviews: local Amazon Polarity dataset saved during Day 12 at `data/amazon_polarity/`
+- Review sample: 20 training reviews selected with seed 42
+- Important: Amazon Polarity provides review text, not product catalog records. The generated summaries describe a sample of reviews and are not verified product-specific summaries.
+- The notebook contains clearly labeled demo product/policy text. Replace it with approved RetailMind catalog and policy data before customer use.
+
+## Workflow
+1. Load a reproducible sample of reviews from the saved dataset.
+2. Summarize batches of reviews with the Hugging Face `sshleifer/distilbart-cnn-12-6` summarization model.
+3. Configure the chatbot with editable product/policy context and the review summaries.
+4. Send user questions to the OpenAI Responses API and retain conversation history across turns.
+5. Save review summaries and non-secret run information.
+
+## Requirements and Run
+1. Install the project dependencies from `requirements.txt` in the notebook's active Python environment.
+2. Open `notebooks/day14_LLM_Summaries_Chatbot.ipynb` and run the cells in order.
+3. Day 12 must have saved `data/amazon_polarity/`.
+4. The first summarizer run downloads model weights from Hugging Face. The chatbot requires internet access and a valid `OPENAI_API_KEY`; enter it privately when prompted or set it in the environment beforehand.
+5. OpenAI API usage may incur charges. The notebook does not store the API key.
+
+## Saved Artifacts
+After running the notebook, `models/day14_llm_assistant/` contains:
+- `review_summaries.csv`
+- `run_info.json` (contains configuration only; no API key)
+
+The LLM is called through the API and is not fine-tuned or saved locally.
+
+## Results
+The notebook has not yet been run, so no generated summaries or chatbot responses are reported here.
+
+## Limitations and Responsible Use
+- Review summaries use only 20 sampled reviews and may omit themes or misrepresent individual opinions. Review them before sharing.
+- Product and policy information is demo text until replaced with approved, current business data.
+- The assistant can still make mistakes; verify policy-sensitive answers and direct uncertain cases to official support.
+- Do not send personal or sensitive customer information to an external API unless the required privacy and security approvals are in place.
+
+# Day 15 - Diffusion: Retail Marketing Imagery
+
+## Overview
+This increment adds an on-demand marketing-image concept generator using a pretrained Stable Diffusion model from Hugging Face Diffusers. It builds prompts from the existing Myntra product metadata, generates images, and saves each image with its prompt and generation settings.
+
+## Data and Configuration
+- Metadata: `myntradataset/styles.csv`
+- The metadata CSV has malformed rows; the notebook uses Pandas' Python parser and skips malformed rows before matching image IDs.
+- Product images: `myntradataset/images/` (used to verify catalog rows have matching image IDs; source images are not passed into the text-to-image model)
+- Model: `runwayml/stable-diffusion-v1-5`
+- Product prompts use gender, category, article type, colour, season, and usage, plus editable campaign style and setting.
+- Negative prompt discourages text, logos, watermarks, and common visual defects.
+- The notebook selects up to 3 matching products with seed 15 and generates 512x512 images using 20 inference steps and guidance scale 7.0.
+
+## Workflow
+1. Load product metadata and keep rows whose corresponding product JPEG exists.
+2. Select a reproducible sample and create prompts from available metadata fields.
+3. Load the pretrained Diffusers pipeline and generate one image per selected product.
+4. Save generated images and a CSV prompt/settings index.
+5. Review and approve generated assets before any campaign use.
+
+## Requirements and Run
+1. Install the project dependencies from `requirements.txt` in the notebook's active Python environment.
+2. Open `notebooks/day15_Diffusion_Marketing_Images.ipynb` and run the cells in order.
+3. The first run downloads Stable Diffusion weights from Hugging Face and requires internet access. If the model page requires access approval or authentication, follow its current terms and configure access privately.
+4. A CUDA GPU is strongly recommended. CPU generation can be very slow.
+
+## Saved Artifacts
+After running the notebook, `data/day15_marketing_images/` contains generated PNG files and `generation_index.csv`, which records product IDs, prompts, seeds, model name, dimensions, inference steps, and guidance scale.
+
+## Results
+The notebook has not yet been run, so no generated image or quality result is claimed.
+
+## Limitations and Responsible Use
+- These are AI-generated creative concepts, not verified product photography. The model may change product shape, colour, material, or other details.
+- Product metadata prompts do not guarantee faithful reproduction of the actual item. Confirm accuracy and brand consistency with a human reviewer before publication.
+- Review the model's current license and usage conditions, and check generated assets against applicable brand, advertising, and platform policies.
+- Keep any generated image labeled and traceable as synthetic content.
+
+# Day 16 - Image Variations and Promo Clip
+
+## Overview
+This increment builds on Day 15 by using an existing catalog image as the starting point for three AI-generated variations. It then blends the images into a short animated GIF for campaign review.
+
+## Data and Configuration
+- Metadata and source images: `myntradataset/styles.csv` and matching JPEGs in `myntradataset/images/`
+- Model: `runwayml/stable-diffusion-v1-5` through Hugging Face Diffusers' image-to-image pipeline
+- A reproducible product is selected with seed 16. The notebook compares three paired strength and guidance settings: faithful, balanced, and creative.
+- The source image is fitted on a neutral square background so the product is not cropped.
+
+## Workflow
+1. Select one catalog product that has a matching image.
+2. Build a simple campaign prompt from its colour and category metadata.
+3. Generate three image variations with different strength and guidance settings.
+4. Blend the source and variations into a short animated GIF.
+5. Compare the results and select an asset only after human review.
+
+## Requirements and Run
+1. Install the project dependencies from `requirements.txt` in the notebook's active Python environment.
+2. Open `notebooks/day16_Image_Variations_Video.ipynb` and run the cells in order.
+3. The first run downloads Stable Diffusion weights from Hugging Face and requires internet access. Follow the model's current access terms and configure authentication privately if required.
+4. A CUDA GPU is recommended. CPU generation can be very slow.
+
+## Saved Artifacts
+After running the notebook, `data/day16_creative_assets/` contains three variation PNGs, a `product_<id>_promo.gif` preview, and `variation_index.csv` with each variation's settings and file path.
+
+## Limitations and Responsible Use
+- These generated images are concepts, not verified product photography. The model may change product details despite using a catalog image as input.
+- The GIF is a simple animated preview, not a finished production video.
+- Review product accuracy, brand consistency, licensing, and applicable advertising policies before using any asset. The notebook does not automatically choose or publish a variation.

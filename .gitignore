@@ -3,6 +3,7 @@ venv/
 
 # Dataset images
 myntradataset/images/
+data/
 
 # Model files
 models/*.keras
